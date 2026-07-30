@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATS - Paquetes de búsqueda</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* ── GRID DE PAQUETES ── */
+    .paq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .paq-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.1rem 1.2rem;
+      box-shadow: 0 1px 6px rgba(0,0,0,.07);
+      border: 1.5px solid transparent;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .paq-card:hover { border-color: #d1d9e8; box-shadow: 0 2px 12px rgba(0,0,0,.1); }
+
+    .paq-card__name { font-weight: 700; font-size: 1rem; color: #1a2a4a; margin-bottom: .25rem; }
+    .paq-card__desc { font-size: .82rem; color: #6b7a99; margin-bottom: .65rem; min-height: 1rem; }
+
+    .paq-card__words { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .75rem; }
+    .paq-word { background: #EBF5EE; color: #1B6B2E; font-size: .75rem; padding: .18rem .55rem; border-radius: 99px; font-weight: 500; }
+
+    .paq-card__dept { font-size: .75rem; color: #6b7a99; margin-bottom: .65rem; }
+    .paq-card__dept span { font-weight: 600; color: #374151; }
+
+    .paq-card__actions { display: flex; gap: .5rem; }
+
+    /* ── INPUT DE CHIPS (palabras clave) ── */
+    .chip-input-wrap {
+      border: 1.5px solid #d1d9e8; border-radius: 8px;
+      padding: .45rem .6rem; background: #f8faff;
+      display: flex; flex-wrap: wrap; gap: .35rem;
+      min-height: 42px; cursor: text;
+      transition: border-color .2s;
+    }
+    .chip-input-wrap:focus-within { border-color: #1B6B2E; background: #fff; }
+    .chip-item {
+      display: inline-flex; align-items: center; gap: .3rem;
+      background: #1B6B2E; color: #fff;
+      font-size: .78rem; font-weight: 500;
+      padding: .18rem .5rem .18rem .65rem; border-radius: 99px;
+    }
+    .chip-item__rm {
+      background: none; border: none; color: rgba(255,255,255,.75);
+      cursor: pointer; font-size: .9rem; line-height: 1; padding: 0; margin: 0;
+      display: flex; align-items: center;
+    }
+    .chip-item__rm:hover { color: #fff; }
+    .chip-text-input {
+      border: none; background: transparent; outline: none;
+      font-size: .88rem; color: #1a2a4a; min-width: 120px; flex: 1;
+    }
+    .chip-hint { font-size: .72rem; color: #9aadcc; margin-top: .3rem; }
+
+    /* ── EMPTY STATE ── */
+    .paq-empty {
+      text-align: center; padding: 3rem 1rem; color: #9aadcc;
+    }
+    .paq-empty__icon { font-size: 2.5rem; margin-bottom: .75rem; }
+    .paq-empty__title { font-size: 1.05rem; font-weight: 600; margin-bottom: .35rem; color: #6b7a99; }
+
+    /* ── MODAL ── */
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; }
+    .modal-backdrop.open { display:flex; }
+    .modal-box { background:#fff; border-radius:14px; width:100%; max-width:520px; box-shadow:0 12px 40px rgba(0,0,0,.18); overflow:hidden; }
+    .modal-box__head { background:#1B6B2E; color:#fff; padding:1rem 1.25rem; display:flex; align-items:center; justify-content:space-between; font-weight:700; }
+    .modal-box__body { padding:1.5rem; max-height:70vh; overflow-y:auto; }
+    .modal-box__foot { padding:.75rem 1.25rem; display:flex; justify-content:flex-end; gap:.6rem; border-top:1px solid #eef1f7; }
+    .modal-close { background:none; border:none; color:#fff; font-size:1.2rem; cursor:pointer; }
+
+    .form-row { margin-bottom:1rem; }
+    .form-label { display:block; font-size:.78rem; font-weight:600; color:#374151; margin-bottom:.35rem; text-transform:uppercase; letter-spacing:.03em; }
+    .form-input, .form-select { width:100%; padding:.6rem .85rem; box-sizing:border-box; border:1.5px solid #d1d9e8; border-radius:8px; font-size:.9rem; color:#1a2a4a; background:#f8faff; outline:none; transition:border-color .2s; }
+    .form-input:focus, .form-select:focus { border-color:#1B6B2E; background:#fff; }
+
+    .alert { padding:.65rem .85rem; border-radius:8px; font-size:.875rem; margin-bottom:1rem; display:none; }
+    .alert.visible { display:block; }
+    .alert--error { background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; }
+    .alert--ok    { background:#f0fdf4; border:1px solid #86efac; color:#15803d; }
+
+    @media (prefers-color-scheme: dark) {
+      .paq-card { background:#1e2a3a; }
+      .paq-card__name { color:#e8edf5; }
+      .paq-word { background:#1a3a25; color:#6dcc8a; }
+      .chip-input-wrap { background:#253347; border-color:#2e4268; }
+      .chip-input-wrap:focus-within { background:#1e2a3a; }
+      .chip-text-input { color:#e8edf5; }
+      .modal-box { background:#1e2a3a; }
+      .modal-box__foot { border-color:#2a3b52; }
+      .form-input, .form-select { background:#253347; border-color:#2e4268; color:#e8edf5; }
+      .form-label { color:#9aadcc; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__brand">
+      <img src="/img/logo.png" class="app-header__logo-img" alt="Contactamos ATS">
+    </div>
+    <div class="app-header__right">
+      <nav id="app-nav" class="app-nav"></nav>
+      <div id="user-bar" class="app-header__user-bar"></div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <div class="page-content" style="max-width:1000px;margin:2rem auto;padding:0 1.5rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+      <h1 style="font-size:1.4rem;font-weight:700;color:#1a2a4a">Paquetes de búsqueda</h1>
+      <div id="btn-nuevo-wrap"></div>
+    </div>
+
+    <div id="page-alert" class="alert"></div>
+    <div id="paq-grid" class="paq-grid"></div>
+  </div>
+
+  <!-- MODAL CREAR/EDITAR -->
+  <div id="modal-paq" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-box__head">
+        <span id="modal-title">Nuevo paquete</span>
+        <button class="modal-close" onclick="cerrarModal()">✕</button>
+      </div>
+      <div class="modal-box__body">
+        <div id="modal-alert" class="alert alert--error"></div>
+
+        <div class="form-row">
+          <label class="form-label">Nombre del paquete</label>
+          <input id="f-nombre" class="form-input" type="text" placeholder="Ej: Operador logístico Barranquilla">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Descripción (opcional)</label>
+          <input id="f-desc" class="form-input" type="text" placeholder="Breve descripción del cargo o búsqueda">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Departamento (opcional)</label>
+          <select id="f-dept" class="form-select">
+            <option value="">Todos los departamentos</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Palabras clave</label>
+          <div class="chip-input-wrap" onclick="document.getElementById('chip-input').focus()">
+            <div id="chips-container"></div>
+            <input id="chip-input" class="chip-text-input"
+                   type="text" placeholder="Escribe y presiona Enter o coma…"
+                   onkeydown="handleChipKey(event)">
+          </div>
+          <div class="chip-hint">Presiona Enter o escribe una coma para agregar cada palabra</div>
+        </div>
+      </div>
+      <div class="modal-box__foot">
+        <button class="btn btn--ghost" onclick="cerrarModal()">Cancelar</button>
+        <button class="btn btn--primary" id="btn-guardar" onclick="guardarPaquete()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderUserBar, authFetch, hasPermission } from "/js/auth.js";
+    import { renderNav } from "/js/nav.js";
+
+    const user = requireAuth();
+    if (!user) throw new Error("No autenticado");
+    renderUserBar("#user-bar");
+    renderNav("paquetes");
+
+    const API = "http://localhost:8000/api";
+    const puedeGestionar = hasPermission("gestionar_paquetes");
+
+    // Mostrar botón "Nuevo" solo a coordinadoras
+    if (puedeGestionar) {
+      document.getElementById("btn-nuevo-wrap").innerHTML =
+        `<button class="btn btn--primary" onclick="abrirModalCrear()">+ Nuevo paquete</button>`;
+    }
+
+    let editandoId  = null;
+    let palabrasActuales = [];
+
+    // ── CARGAR DEPARTAMENTOS ─────────────────────────────────────────────────
+
+    async function cargarDepts() {
+      try {
+        const res = await authFetch(`${API}/departments`);
+        const data = await res.json();
+        const sel = document.getElementById("f-dept");
+        data.departments.forEach(d => {
+          const opt = document.createElement("option");
+          opt.value = d; opt.textContent = d;
+          sel.appendChild(opt);
+        });
+      } catch {}
+    }
+
+    // ── LISTAR PAQUETES ──────────────────────────────────────────────────────
+
+    async function cargarPaquetes() {
+      const grid = document.getElementById("paq-grid");
+      grid.innerHTML = `<div style="color:#9aadcc;padding:1rem">Cargando...</div>`;
+      try {
+        const res = await authFetch(`${API}/paquetes`);
+        const data = await res.json();
+        renderGrid(data.paquetes);
+      } catch {
+        grid.innerHTML = `<div style="color:#b91c1c;padding:1rem">Error al cargar paquetes</div>`;
+      }
+    }
+
+    function renderGrid(paquetes) {
+      const grid = document.getElementById("paq-grid");
+      if (!paquetes.length) {
+        grid.innerHTML = `
+          <div class="paq-empty" style="grid-column:1/-1">
+            <div class="paq-empty__icon">📦</div>
+            <div class="paq-empty__title">Sin paquetes creados</div>
+            <div>Crea tu primer paquete de búsqueda para agilizar las consultas frecuentes.</div>
+          </div>`;
+        return;
+      }
+      grid.innerHTML = paquetes.map(p => `
+        <div class="paq-card">
+          <div class="paq-card__name">${esc(p.nombre)}</div>
+          ${p.descripcion ? `<div class="paq-card__desc">${esc(p.descripcion)}</div>` : '<div class="paq-card__desc"></div>'}
+          <div class="paq-card__words">
+            ${p.palabras.map(w => `<span class="paq-word">${esc(w)}</span>`).join("")}
+          </div>
+          ${p.departamento ? `<div class="paq-card__dept">Departamento: <span>${esc(p.departamento)}</span></div>` : ""}
+          <div class="paq-card__actions">
+            ${puedeGestionar ? `
+              <button class="btn-icon" onclick='abrirModalEditar(${JSON.stringify(p)})'>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Editar
+              </button>
+              <button class="btn-icon btn-icon--danger" onclick="eliminarPaquete(${p.id},'${esc(p.nombre)}')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              </button>
+            ` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ── MODAL CREAR / EDITAR ─────────────────────────────────────────────────
+
+    window.abrirModalCrear = function() {
+      editandoId = null;
+      palabrasActuales = [];
+      document.getElementById("modal-title").textContent = "Nuevo paquete";
+      document.getElementById("f-nombre").value = "";
+      document.getElementById("f-desc").value   = "";
+      document.getElementById("f-dept").value   = "";
+      document.getElementById("chip-input").value = "";
+      document.getElementById("modal-alert").classList.remove("visible");
+      renderChips();
+      document.getElementById("modal-paq").classList.add("open");
+      setTimeout(() => document.getElementById("f-nombre").focus(), 50);
+    };
+
+    window.abrirModalEditar = function(p) {
+      editandoId = p.id;
+      palabrasActuales = [...p.palabras];
+      document.getElementById("modal-title").textContent = "Editar paquete";
+      document.getElementById("f-nombre").value = p.nombre;
+      document.getElementById("f-desc").value   = p.descripcion || "";
+      document.getElementById("f-dept").value   = p.departamento || "";
+      document.getElementById("chip-input").value = "";
+      document.getElementById("modal-alert").classList.remove("visible");
+      renderChips();
+      document.getElementById("modal-paq").classList.add("open");
+    };
+
+    window.cerrarModal = function() {
+      document.getElementById("modal-paq").classList.remove("open");
+    };
+
+    // ── CHIP INPUT ───────────────────────────────────────────────────────────
+
+    window.handleChipKey = function(e) {
+      const input = e.target;
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        agregarPalabra(input.value);
+        input.value = "";
+      } else if (e.key === "Backspace" && !input.value && palabrasActuales.length) {
+        palabrasActuales.pop();
+        renderChips();
+      }
+    };
+
+    function agregarPalabra(raw) {
+      const palabras = raw.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+      palabras.forEach(p => {
+        if (!palabrasActuales.includes(p)) palabrasActuales.push(p);
+      });
+      renderChips();
+    }
+
+    function renderChips() {
+      const container = document.getElementById("chips-container");
+      container.innerHTML = palabrasActuales.map((p, i) => `
+        <span class="chip-item">
+          ${esc(p)}
+          <button class="chip-item__rm" onclick="quitarPalabra(${i})" type="button">×</button>
+        </span>
+      `).join("");
+    }
+
+    window.quitarPalabra = function(i) {
+      palabrasActuales.splice(i, 1);
+      renderChips();
+    };
+
+    // ── GUARDAR ──────────────────────────────────────────────────────────────
+
+    window.guardarPaquete = async function() {
+      // Capturar palabra pendiente en el input
+      const raw = document.getElementById("chip-input").value.trim();
+      if (raw) { agregarPalabra(raw); document.getElementById("chip-input").value = ""; }
+
+      const nombre = document.getElementById("f-nombre").value.trim();
+      const desc   = document.getElementById("f-desc").value.trim();
+      const dept   = document.getElementById("f-dept").value;
+
+      if (!nombre) { showAlert("El nombre es obligatorio", "#modal-alert"); return; }
+      if (!palabrasActuales.length) { showAlert("Agrega al menos una palabra clave", "#modal-alert"); return; }
+
+      const btn = document.getElementById("btn-guardar");
+      btn.disabled = true;
+
+      try {
+        const body = { nombre, descripcion: desc, palabras: palabrasActuales, departamento: dept };
+        const url  = editandoId ? `${API}/paquetes/${editandoId}` : `${API}/paquetes`;
+        const method = editandoId ? "PUT" : "POST";
+        const res  = await authFetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) { showAlert(data.detail || "Error al guardar", "#modal-alert"); return; }
+        cerrarModal();
+        showAlert(editandoId ? "Paquete actualizado" : "Paquete creado", "#page-alert", "ok");
+        cargarPaquetes();
+      } catch { showAlert("Error de conexión", "#modal-alert"); }
+      finally { btn.disabled = false; }
+    };
+
+    // ── ELIMINAR ─────────────────────────────────────────────────────────────
+
+    window.eliminarPaquete = async function(id, nombre) {
+      if (!confirm(`¿Eliminar el paquete "${nombre}"?`)) return;
+      try {
+        const res = await authFetch(`${API}/paquetes/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error();
+        showAlert("Paquete eliminado", "#page-alert", "ok");
+        cargarPaquetes();
+      } catch { showAlert("Error al eliminar", "#page-alert"); }
+    };
+
+    // ── UTILS ────────────────────────────────────────────────────────────────
+
+    function esc(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function showAlert(msg, selector = "#page-alert", tipo = "error") {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `alert alert--${tipo} visible`;
+      setTimeout(() => el.classList.remove("visible"), 4000);
+    }
+
+    // ── INIT ─────────────────────────────────────────────────────────────────
+
+    await cargarDepts();
+    await cargarPaquetes();
+  </script>
+</body>
+</html>

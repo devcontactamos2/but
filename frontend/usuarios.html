@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATS - Gestión de Usuarios</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    /* ── PÁGINA ── */
+    .page { max-width: 1050px; margin: 2rem auto; padding: 0 1.5rem; }
+    .page-title { font-size: 1.4rem; font-weight: 700; color: #1a2a4a; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+
+    /* ── TABLA ── */
+    .users-table-wrap { background: #fff; border-radius: 12px; box-shadow: 0 1px 8px rgba(0,0,0,.07); overflow: hidden; }
+    .users-table { width: 100%; border-collapse: collapse; }
+    .users-table th { background: #1B6B2E; color: #fff; padding: .75rem 1rem; text-align: left; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+    .users-table td { padding: .75rem 1rem; border-bottom: 1px solid #eef1f7; font-size: .9rem; color: #374151; vertical-align: middle; }
+    .users-table tr:last-child td { border-bottom: none; }
+    .users-table tr:hover td { background: #f5f7fd; }
+
+    .badge { display: inline-block; padding: .2rem .65rem; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+    .badge--coordinadora { background: #d1fae5; color: #065f46; }
+    .badge--psicologa    { background: #dbeafe; color: #1e40af; }
+    .badge--inactivo     { background: #fef3c7; color: #92400e; }
+
+    .perm-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .perm-chip  { background: #eef1f7; color: #4b5563; font-size: .72rem; padding: .15rem .5rem; border-radius: 99px; }
+
+    /* ── MODAL ── */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 500px; box-shadow: 0 12px 40px rgba(0,0,0,.18); overflow: hidden; }
+    .modal-box__head { background: #1B6B2E; color: #fff; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+    .modal-box__body { padding: 1.5rem; max-height: 70vh; overflow-y: auto; }
+    .modal-box__foot { padding: .75rem 1.25rem; display: flex; justify-content: flex-end; gap: .6rem; border-top: 1px solid #eef1f7; }
+    .modal-close { background: none; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; padding: 0; }
+
+    .form-row { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: .78rem; font-weight: 600; color: #374151; margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .03em; }
+    .form-input, .form-select {
+      width: 100%; padding: .6rem .85rem; box-sizing: border-box;
+      border: 1.5px solid #d1d9e8; border-radius: 8px;
+      font-size: .9rem; color: #1a2a4a; background: #f8faff; outline: none;
+      transition: border-color .2s;
+    }
+    .form-input:focus, .form-select:focus { border-color: #1B6B2E; background: #fff; }
+    .form-input:disabled { background: #eef1f7; color: #6b7a99; cursor: not-allowed; }
+
+    .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+    .perm-item { display: flex; align-items: flex-start; gap: .5rem; background: #f8faff; border-radius: 8px; padding: .5rem .65rem; cursor: pointer; border: 1.5px solid #e8edf5; transition: border-color .15s; }
+    .perm-item:has(input:checked) { border-color: #1B6B2E; background: #EBF5EE; }
+    .perm-item input[type=checkbox] { margin-top: .15rem; accent-color: #1B6B2E; }
+    .perm-item__label { font-size: .8rem; }
+    .perm-item__name  { font-weight: 600; color: #1a2a4a; }
+    .perm-item__desc  { color: #6b7a99; font-size: .72rem; }
+
+    .alert { padding: .65rem .85rem; border-radius: 8px; font-size: .875rem; margin-bottom: 1rem; display: none; }
+    .alert.visible { display: block; }
+    .alert--error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .alert--ok    { background: #f0fdf4; border: 1px solid #86efac; color: #15803d; }
+
+    @media (prefers-color-scheme: dark) {
+      .page-title { color: #e8edf5; }
+      .users-table-wrap { background: #1e2a3a; }
+      .users-table th { background: #145222; }
+      .users-table td { border-color: #2a3b52; color: #c8d4e8; }
+      .users-table tr:hover td { background: #253347; }
+      .perm-chip { background: #253347; color: #9aadcc; }
+      .modal-box { background: #1e2a3a; }
+      .modal-box__foot { border-color: #2a3b52; }
+      .form-input, .form-select { background: #253347; border-color: #2e4268; color: #e8edf5; }
+      .form-input:disabled { background: #1e2a3a; }
+      .form-label { color: #9aadcc; }
+      .perm-item { background: #253347; border-color: #2e4268; }
+      .perm-item__name { color: #e8edf5; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__brand">
+      <img src="/img/logo.png" class="app-header__logo-img" alt="Contactamos ATS">
+    </div>
+    <div class="app-header__right">
+      <nav id="app-nav" class="app-nav"></nav>
+      <div id="user-bar" class="app-header__user-bar"></div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <div class="page">
+    <div class="page-title">
+      <span>Gestión de Usuarios</span>
+      <button class="btn btn--primary" onclick="abrirModalCrear()">+ Nuevo usuario</button>
+    </div>
+
+    <div id="page-alert" class="alert"></div>
+    <div class="users-table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Perfil</th>
+            <th>Permisos</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody">
+          <tr><td colspan="6" style="text-align:center;color:#9aadcc;padding:2rem">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR/EDITAR USUARIO -->
+  <div id="modal-user" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-box__head">
+        <span id="modal-title">Nuevo usuario</span>
+        <button class="modal-close" onclick="cerrarModal()">✕</button>
+      </div>
+      <div class="modal-box__body">
+        <div id="modal-alert" class="alert alert--error"></div>
+
+        <div class="form-row">
+          <label class="form-label">Nombre completo</label>
+          <input id="f-nombre" class="form-input" type="text" placeholder="Nombre y apellido">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Correo electrónico</label>
+          <input id="f-email" class="form-input" type="email" placeholder="correo@empresa.com">
+        </div>
+        <div class="form-row">
+          <label class="form-label" id="pwd-label">Contraseña</label>
+          <input id="f-password" class="form-input" type="password" placeholder="Mínimo 6 caracteres">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Perfil</label>
+          <select id="f-perfil" class="form-select" onchange="aplicarPermisosPerfil()">
+            <option value="coordinadora">Coordinadora</option>
+            <option value="psicologa">Psicóloga</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Permisos</label>
+          <div id="perm-grid" class="perm-grid"></div>
+        </div>
+      </div>
+      <div class="modal-box__foot">
+        <button class="btn btn--ghost" onclick="cerrarModal()">Cancelar</button>
+        <button class="btn btn--primary" id="btn-guardar" onclick="guardarUsuario()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR PERMISOS -->
+  <div id="modal-permisos" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-box__head">
+        <span id="perm-modal-title">Editar permisos</span>
+        <button class="modal-close" onclick="cerrarModalPermisos()">✕</button>
+      </div>
+      <div class="modal-box__body">
+        <div id="perm-grid-edit" class="perm-grid"></div>
+      </div>
+      <div class="modal-box__foot">
+        <button class="btn btn--ghost" onclick="cerrarModalPermisos()">Cancelar</button>
+        <button class="btn btn--primary" onclick="guardarPermisos()">Guardar permisos</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderUserBar, authFetch, hasPermission } from "/js/auth.js";
+    import { renderNav } from "/js/nav.js";
+
+    const user = requireAuth();
+    if (!user) throw new Error("No autenticado");
+    if (!hasPermission("gestionar_usuarios")) {
+      alert("No tienes permiso para gestionar usuarios.");
+      window.location.href = "/";
+    }
+    renderUserBar("#user-bar");
+    renderNav("usuarios");
+
+    const API = "http://localhost:8000/api";
+    let permisosDisponibles = [];
+    let permisosPorPerfil   = {};
+    let editandoId = null;
+
+    // Mapa global para acceder a usuarios por ID desde onclick
+    window._usersMap = {};
+
+    // ── HELPERS ──────────────────────────────────────────────────────────────
+
+    function showAlert(msg, tipo = "error", container = "#page-alert") {
+      const el = document.querySelector(container);
+      el.textContent = msg;
+      el.className = `alert alert--${tipo} visible`;
+      setTimeout(() => el.classList.remove("visible"), 4000);
+    }
+
+    function renderPermisoGrid(containerEl, seleccionados = []) {
+      containerEl.innerHTML = permisosDisponibles.map(p => `
+        <label class="perm-item">
+          <input type="checkbox" value="${p.nombre}" ${seleccionados.includes(p.nombre) ? "checked" : ""}>
+          <div class="perm-item__label">
+            <div class="perm-item__name">${LABELS[p.nombre] || p.nombre}</div>
+            <div class="perm-item__desc">${p.descripcion}</div>
+          </div>
+        </label>
+      `).join("");
+    }
+
+    const LABELS = {
+      buscar:             "Buscar",
+      ver_cv:             "Ver CV",
+      exportar:           "Exportar Excel",
+      sincronizar:        "Sincronizar Drive",
+      gestionar_usuarios: "Gestionar usuarios",
+      gestionar_paquetes: "Gestionar paquetes",
+    };
+
+    function getCheckedPermisos(containerEl) {
+      return [...containerEl.querySelectorAll("input[type=checkbox]:checked")]
+        .map(c => c.value);
+    }
+
+    // ── CARGAR DATOS ──────────────────────────────────────────────────────────
+
+    async function cargarPermisos() {
+      const res  = await authFetch(`${API}/usuarios/permisos-disponibles`);
+      const data = await res.json();
+      permisosDisponibles = data.permisos;
+      permisosPorPerfil   = data.por_perfil;
+    }
+
+    async function cargarUsuarios() {
+      try {
+        const res  = await authFetch(`${API}/usuarios`);
+        const data = await res.json();
+        renderTabla(data.usuarios);
+      } catch {
+        document.getElementById("users-tbody").innerHTML =
+          `<tr><td colspan="6" style="text-align:center;color:#b91c1c">Error al cargar usuarios</td></tr>`;
+      }
+    }
+
+    function renderTabla(usuarios) {
+      // Guardar referencia por ID para uso en onclick
+      usuarios.forEach(u => { window._usersMap[u.id] = u; });
+
+      const tbody = document.getElementById("users-tbody");
+      if (!usuarios.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#9aadcc;padding:2rem">Sin usuarios registrados</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = usuarios.map(u => `
+        <tr>
+          <td><strong>${escHtml(u.nombre)}</strong></td>
+          <td>${escHtml(u.email)}</td>
+          <td><span class="badge badge--${u.perfil}">${u.perfil === "coordinadora" ? "Coordinadora" : "Psicóloga"}</span></td>
+          <td>
+            <div class="perm-chips">
+              ${u.permisos.map(p => `<span class="perm-chip">${LABELS[p] || p}</span>`).join("") || "<span style='color:#9aadcc;font-size:.8rem'>Sin permisos</span>"}
+            </div>
+          </td>
+          <td>
+            ${u.activo
+              ? '<span class="badge badge--coordinadora">Activo</span>'
+              : '<span class="badge badge--inactivo">Inactivo</span>'
+            }
+          </td>
+          <td style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center">
+            <button class="btn-icon" onclick="abrirModalEditar(window._usersMap[${u.id}])">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Editar
+            </button>
+            <button class="btn-icon" onclick="abrirModalPermisos(${u.id},'${escHtml(u.nombre)}',${JSON.stringify(u.permisos)})">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Permisos
+            </button>
+            <button class="btn-icon" onclick="toggleActivo(${u.id},${u.activo})">
+              ${u.activo ? "Desactivar" : "Activar"}
+            </button>
+            <button class="btn-icon btn-icon--danger" onclick="eliminarUsuario(${u.id},'${escHtml(u.nombre)}')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // ── CREAR USUARIO ─────────────────────────────────────────────────────────
+
+    window.abrirModalCrear = function() {
+      editandoId = null;
+      document.getElementById("modal-title").textContent    = "Nuevo usuario";
+      document.getElementById("pwd-label").textContent      = "Contraseña";
+      document.getElementById("f-nombre").value             = "";
+      document.getElementById("f-email").value              = "";
+      document.getElementById("f-email").disabled           = false;
+      document.getElementById("f-password").value           = "";
+      document.getElementById("f-password").placeholder     = "Mínimo 6 caracteres";
+      document.getElementById("f-perfil").value             = "coordinadora";
+      document.getElementById("modal-alert").classList.remove("visible");
+      renderPermisoGrid(document.getElementById("perm-grid"), permisosPorPerfil["coordinadora"] || []);
+      document.getElementById("modal-user").classList.add("open");
+      setTimeout(() => document.getElementById("f-nombre").focus(), 50);
+    };
+
+    // ── EDITAR USUARIO ────────────────────────────────────────────────────────
+
+    window.abrirModalEditar = function(u) {
+      if (!u) return;
+      editandoId = u.id;
+      document.getElementById("modal-title").textContent    = "Editar usuario";
+      document.getElementById("pwd-label").textContent      = "Nueva contraseña (dejar vacío para no cambiar)";
+      document.getElementById("f-nombre").value             = u.nombre;
+      document.getElementById("f-email").value              = u.email;
+      document.getElementById("f-email").disabled           = true;
+      document.getElementById("f-password").value           = "";
+      document.getElementById("f-password").placeholder     = "Dejar vacío para no cambiar";
+      document.getElementById("f-perfil").value             = u.perfil;
+      document.getElementById("modal-alert").classList.remove("visible");
+      renderPermisoGrid(document.getElementById("perm-grid"), u.permisos);
+      document.getElementById("modal-user").classList.add("open");
+      setTimeout(() => document.getElementById("f-nombre").focus(), 50);
+    };
+
+    window.aplicarPermisosPerfil = function() {
+      const perfil = document.getElementById("f-perfil").value;
+      renderPermisoGrid(document.getElementById("perm-grid"), permisosPorPerfil[perfil] || []);
+    };
+
+    window.guardarUsuario = async function() {
+      const nombre   = document.getElementById("f-nombre").value.trim();
+      const email    = document.getElementById("f-email").value.trim();
+      const password = document.getElementById("f-password").value;
+      const perfil   = document.getElementById("f-perfil").value;
+      const permisos = getCheckedPermisos(document.getElementById("perm-grid"));
+
+      if (!nombre) { showAlert("El nombre es obligatorio", "error", "#modal-alert"); return; }
+      if (!editandoId && (!email || !password)) {
+        showAlert("Correo y contraseña son obligatorios", "error", "#modal-alert"); return;
+      }
+
+      const btn = document.getElementById("btn-guardar");
+      btn.disabled = true;
+
+      try {
+        let res;
+        if (editandoId) {
+          const body = { nombre, perfil };
+          if (password) body.password = password;
+          res = await authFetch(`${API}/usuarios/${editandoId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (res.ok) {
+            await authFetch(`${API}/usuarios/${editandoId}/permisos`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ permisos }),
+            });
+          }
+        } else {
+          res = await authFetch(`${API}/usuarios`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nombre, email, password, perfil, permisos }),
+          });
+        }
+
+        const data = await res.json();
+        if (!res.ok) { showAlert(data.detail || "Error al guardar", "error", "#modal-alert"); return; }
+        cerrarModal();
+        showAlert(editandoId ? "Usuario actualizado" : "Usuario creado", "ok");
+        cargarUsuarios();
+      } catch {
+        showAlert("Error de conexión", "error", "#modal-alert");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.cerrarModal = function() {
+      document.getElementById("modal-user").classList.remove("open");
+    };
+
+    // ── EDITAR PERMISOS ───────────────────────────────────────────────────────
+
+    let editandoPermisosId = null;
+
+    window.abrirModalPermisos = function(id, nombre, permisosActuales) {
+      editandoPermisosId = id;
+      document.getElementById("perm-modal-title").textContent = `Permisos: ${nombre}`;
+      renderPermisoGrid(document.getElementById("perm-grid-edit"), permisosActuales);
+      document.getElementById("modal-permisos").classList.add("open");
+    };
+
+    window.cerrarModalPermisos = function() {
+      document.getElementById("modal-permisos").classList.remove("open");
+    };
+
+    window.guardarPermisos = async function() {
+      const permisos = getCheckedPermisos(document.getElementById("perm-grid-edit"));
+      try {
+        const res = await authFetch(`${API}/usuarios/${editandoPermisosId}/permisos`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ permisos }),
+        });
+        if (!res.ok) throw new Error();
+        cerrarModalPermisos();
+        showAlert("Permisos actualizados", "ok");
+        cargarUsuarios();
+      } catch {
+        showAlert("Error al actualizar permisos");
+      }
+    };
+
+    // ── ACTIVAR / DESACTIVAR ──────────────────────────────────────────────────
+
+    window.toggleActivo = async function(id, activo) {
+      try {
+        const res = await authFetch(`${API}/usuarios/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ activo: !activo }),
+        });
+        if (!res.ok) throw new Error();
+        cargarUsuarios();
+      } catch {
+        showAlert("Error al actualizar estado");
+      }
+    };
+
+    // ── ELIMINAR ──────────────────────────────────────────────────────────────
+
+    window.eliminarUsuario = async function(id, nombre) {
+      if (!confirm(`¿Eliminar al usuario "${nombre}"? Esta acción no se puede deshacer.`)) return;
+      try {
+        const res = await authFetch(`${API}/usuarios/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error();
+        showAlert("Usuario eliminado", "ok");
+        cargarUsuarios();
+      } catch {
+        showAlert("Error al eliminar usuario");
+      }
+    };
+
+    // ── UTILS ─────────────────────────────────────────────────────────────────
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    // ── INIT ──────────────────────────────────────────────────────────────────
+
+    await cargarPermisos();
+    await cargarUsuarios();
+  </script>
+</body>
+</html>

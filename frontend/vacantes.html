@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATS - Vacantes Hunty</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .vac-page { max-width: 1060px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    /* ── FILTROS ── */
+    .vac-filters {
+      display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .vac-filter-label { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .vac-filter-btn {
+      padding: .3rem .85rem; border-radius: 99px;
+      border: 1.5px solid var(--border); background: #fff;
+      font-size: .78rem; font-weight: 500; color: #6b7a6b;
+      cursor: pointer; transition: all .15s; font-family: inherit;
+    }
+    .vac-filter-btn:hover { border-color: var(--accent-2); color: var(--accent-2); }
+    .vac-filter-btn.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+
+    /* ── GRID ── */
+    .vac-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── TARJETA ── */
+    .vac-card {
+      background: #fff; border-radius: 12px; border: 1.5px solid var(--border);
+      box-shadow: var(--shadow); overflow: hidden;
+      transition: box-shadow .15s, border-color .15s;
+      display: flex; flex-direction: column;
+    }
+    .vac-card:hover { box-shadow: var(--shadow-lg); border-color: var(--surface-2); }
+
+    .vac-card__head {
+      padding: 1rem 1.1rem .75rem;
+      border-bottom: 1px solid var(--surface);
+    }
+    .vac-card__title {
+      font-size: 1rem; font-weight: 700; color: var(--text);
+      margin-bottom: .35rem; line-height: 1.3;
+    }
+    .vac-card__meta {
+      display: flex; flex-wrap: wrap; gap: .35rem; align-items: center;
+    }
+
+    /* Badges de estado */
+    .badge-status {
+      display: inline-block; padding: .18rem .6rem; border-radius: 99px;
+      font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .badge-status--PUBLISHED { background: #d1fae5; color: #065f46; }
+    .badge-status--SAVED     { background: #f3f4f6; color: #6b7280; }
+    .badge-status--PAUSED    { background: #fef9c3; color: #854d0e; }
+    .badge-status--CLOSED    { background: #fee2e2; color: #991b1b; }
+    .badge-status--ARCHIVED  { background: #f3f4f6; color: #9ca3af; }
+
+    .badge-modality {
+      display: inline-flex; align-items: center; gap: .3rem;
+      background: var(--surface); color: var(--accent-2);
+      font-size: .7rem; font-weight: 600; padding: .18rem .55rem; border-radius: 99px;
+    }
+    .badge-country {
+      background: #eef1f7; color: #4b5563;
+      font-size: .7rem; padding: .18rem .55rem; border-radius: 99px; font-weight: 500;
+    }
+
+    .vac-card__body { padding: .75rem 1.1rem; flex: 1; }
+    .vac-card__desc {
+      font-size: .8rem; color: var(--muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .vac-card__foot {
+      padding: .65rem 1.1rem;
+      border-top: 1px solid var(--surface);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: .5rem;
+    }
+    .vac-card__meta2 { font-size: .72rem; color: var(--muted); }
+    .vac-card__meta2 strong { color: var(--text); }
+
+    /* ── MODAL DETALLE ── */
+    .vac-modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(26,42,26,.5); z-index: 300;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .vac-modal-backdrop.open { display: flex; }
+    .vac-modal {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 680px;
+      max-height: 88vh; display: flex; flex-direction: column;
+      box-shadow: 0 16px 48px rgba(0,0,0,.2);
+    }
+    .vac-modal__head {
+      background: var(--accent-2); color: #fff;
+      padding: 1rem 1.25rem;
+      border-radius: 14px 14px 0 0;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+    }
+    .vac-modal__title { font-size: 1.1rem; font-weight: 700; line-height: 1.3; }
+    .vac-modal__close {
+      background: rgba(255,255,255,.15); border: none; color: #fff;
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .9rem; flex-shrink: 0; transition: background .15s;
+    }
+    .vac-modal__close:hover { background: rgba(255,255,255,.28); }
+    .vac-modal__badges { display: flex; flex-wrap: wrap; gap: .4rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); }
+    .vac-modal__body { padding: 1.25rem; overflow-y: auto; flex: 1; }
+    .vac-modal__section { margin-bottom: 1.25rem; }
+    .vac-modal__section-title {
+      font-size: .72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--accent-2);
+      border-bottom: 1px solid var(--border); padding-bottom: .25rem; margin-bottom: .6rem;
+    }
+    .vac-modal__html { font-size: .875rem; line-height: 1.7; color: rgba(26,42,26,.82); }
+    .vac-modal__html h1,.vac-modal__html h2,.vac-modal__html h3 { font-size: .95rem; font-weight: 700; margin: .75rem 0 .25rem; color: var(--text); }
+    .vac-modal__html ul,.vac-modal__html ol { padding-left: 1.25rem; margin: .35rem 0; }
+    .vac-modal__html li { margin-bottom: .2rem; }
+    .vac-modal__html p { margin-bottom: .5rem; }
+
+    /* ── EMPTY / LOADING ── */
+    .vac-empty { text-align: center; padding: 3.5rem 1rem; color: var(--muted); grid-column: 1/-1; }
+    .vac-empty__icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .4; }
+    .vac-empty__title { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: .3rem; }
+
+    @media (prefers-color-scheme: dark) {
+      .vac-card { background: #1a2a1c; border-color: #2a4a2e; }
+      .vac-card__title { color: #d4e8d4; }
+      .vac-modal { background: #1a2a1c; }
+      .vac-filter-btn { background: #1a2a1c; border-color: #2a4a2e; color: #9abf9a; }
+      .badge-country { background: #1a3a1f; color: #9abf9a; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header__brand">
+      <img src="/img/logo.png" class="app-header__logo-img" alt="Contactamos ATS">
+    </div>
+    <div class="app-header__right">
+      <nav id="app-nav" class="app-nav"></nav>
+      <div id="user-bar" class="app-header__user-bar"></div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO -->
+  <div class="vac-page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:.75rem">
+      <div>
+        <h1 style="font-size:1.4rem;font-weight:700;color:var(--text);margin-bottom:.2rem">Vacantes Hunty</h1>
+        <p id="vac-count" style="font-size:.82rem;color:var(--muted)">Cargando...</p>
+      </div>
+    </div>
+
+    <!-- FILTROS POR ESTADO -->
+    <div class="vac-filters" id="vac-filters" style="display:none">
+      <span class="vac-filter-label">Estado:</span>
+      <button class="vac-filter-btn active" data-status="TODOS" onclick="filtrarPorEstado('TODOS')">Todas</button>
+      <button class="vac-filter-btn" data-status="PUBLISHED" onclick="filtrarPorEstado('PUBLISHED')">Publicadas</button>
+      <button class="vac-filter-btn" data-status="SAVED"     onclick="filtrarPorEstado('SAVED')">Guardadas</button>
+      <button class="vac-filter-btn" data-status="PAUSED"    onclick="filtrarPorEstado('PAUSED')">Pausadas</button>
+      <button class="vac-filter-btn" data-status="CLOSED"    onclick="filtrarPorEstado('CLOSED')">Cerradas</button>
+    </div>
+
+    <div id="vac-grid" class="vac-grid">
+      <div class="vac-empty">
+        <div class="vac-empty__icon">📋</div>
+        <div class="vac-empty__title">Cargando vacantes...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE VACANTE -->
+  <div id="vac-modal-bd" class="vac-modal-backdrop" onclick="cerrarModal(event)">
+    <div class="vac-modal">
+      <div class="vac-modal__head">
+        <div class="vac-modal__title" id="vac-modal-title"></div>
+        <button class="vac-modal__close" onclick="cerrarModal()">✕</button>
+      </div>
+      <div class="vac-modal__badges" id="vac-modal-badges"></div>
+      <div class="vac-modal__body">
+        <div class="vac-modal__section" id="vac-modal-desc-sec" style="display:none">
+          <div class="vac-modal__section-title">Descripción del cargo</div>
+          <div class="vac-modal__html" id="vac-modal-desc"></div>
+        </div>
+        <div class="vac-modal__section" id="vac-modal-req-sec" style="display:none">
+          <div class="vac-modal__section-title">Requisitos</div>
+          <div class="vac-modal__html" id="vac-modal-req"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, renderUserBar, authFetch } from "/js/auth.js";
+    import { renderNav } from "/js/nav.js";
+
+    const user = requireAuth();
+    if (!user) throw new Error("No autenticado");
+    renderUserBar("#user-bar");
+    renderNav("vacantes");
+
+    const API = "http://localhost:8000/api";
+    let todasLasVacantes = [];
+
+    // ── CARGAR VACANTES ──────────────────────────────────────────────────────
+
+    async function cargarVacantes() {
+      try {
+        const res  = await authFetch(`${API}/vacantes`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          mostrarError(data.detail || "Error al conectar con Hunty");
+          return;
+        }
+
+        todasLasVacantes = data.vacantes || [];
+        const total = data.total || todasLasVacantes.length;
+
+        document.getElementById("vac-count").textContent =
+          `${total} vacante${total !== 1 ? "s" : ""} registrada${total !== 1 ? "s" : ""}`;
+
+        if (todasLasVacantes.length > 0) {
+          document.getElementById("vac-filters").style.display = "flex";
+        }
+
+        renderGrid(todasLasVacantes);
+
+      } catch (err) {
+        mostrarError("No se pudo conectar con el servidor");
+      }
+    }
+
+    // ── FILTRAR ──────────────────────────────────────────────────────────────
+
+    window.filtrarPorEstado = function(status) {
+      document.querySelectorAll(".vac-filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.status === status);
+      });
+      const filtradas = status === "TODOS"
+        ? todasLasVacantes
+        : todasLasVacantes.filter(v => v.status === status);
+      renderGrid(filtradas);
+    };
+
+    // ── RENDER GRID ──────────────────────────────────────────────────────────
+
+    function renderGrid(vacantes) {
+      const grid = document.getElementById("vac-grid");
+
+      if (!vacantes.length) {
+        grid.innerHTML = `
+          <div class="vac-empty">
+            <div class="vac-empty__icon">🔍</div>
+            <div class="vac-empty__title">Sin vacantes para este filtro</div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = vacantes.map(v => vacCard(v)).join("");
+    }
+
+    function vacCard(v) {
+      const desc = v.jobDescription
+        ? v.jobDescription.replace(/<[^>]+>/g, " ").trim().slice(0, 180) + "…"
+        : "Sin descripción disponible.";
+
+      const countries = v.countries.map(c => `<span class="badge-country">${esc(c)}</span>`).join("");
+
+      return `
+        <div class="vac-card" onclick='abrirModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>
+          <div class="vac-card__head">
+            <div class="vac-card__title">${esc(v.name)}</div>
+            <div class="vac-card__meta">
+              <span class="badge-status badge-status--${v.status}">${esc(v.statusLabel)}</span>
+              ${v.modalityLabel ? `<span class="badge-modality">${esc(v.modalityLabel)}</span>` : ""}
+              ${countries}
+            </div>
+          </div>
+          <div class="vac-card__body">
+            <div class="vac-card__desc">${esc(desc)}</div>
+          </div>
+          <div class="vac-card__foot">
+            <div class="vac-card__meta2">
+              ${v.shortCode ? `Cód: <strong>${esc(v.shortCode)}</strong>` : ""}
+              ${v.maxCandidates ? ` · Máx. <strong>${v.maxCandidates}</strong> candidatos` : ""}
+            </div>
+            <button class="btn btn--primary" style="font-size:.75rem;padding:.3rem .7rem">Ver detalle</button>
+          </div>
+        </div>`;
+    }
+
+    // ── MODAL ────────────────────────────────────────────────────────────────
+
+    window.abrirModal = function(v) {
+      document.getElementById("vac-modal-title").textContent = v.name;
+
+      const badges = [
+        `<span class="badge-status badge-status--${v.status}">${esc(v.statusLabel)}</span>`,
+        v.modalityLabel ? `<span class="badge-modality">${esc(v.modalityLabel)}</span>` : "",
+        ...v.countries.map(c => `<span class="badge-country">${esc(c)}</span>`),
+        v.shortCode ? `<span class="badge-country">Cód: ${esc(v.shortCode)}</span>` : "",
+        v.maxCandidates ? `<span class="badge-country">Máx. ${v.maxCandidates} candidatos</span>` : "",
+      ].filter(Boolean);
+      document.getElementById("vac-modal-badges").innerHTML = badges.join("");
+
+      const descEl  = document.getElementById("vac-modal-desc");
+      const descSec = document.getElementById("vac-modal-desc-sec");
+      const reqEl   = document.getElementById("vac-modal-req");
+      const reqSec  = document.getElementById("vac-modal-req-sec");
+
+      if (v.jobDescriptionHtml || v.jobDescription) {
+        descEl.innerHTML = v.jobDescriptionHtml || `<p>${esc(v.jobDescription)}</p>`;
+        descSec.style.display = "block";
+      } else {
+        descSec.style.display = "none";
+      }
+
+      if (v.requirementsHtml || v.requirements) {
+        reqEl.innerHTML = v.requirementsHtml || `<p>${esc(v.requirements)}</p>`;
+        reqSec.style.display = "block";
+      } else {
+        reqSec.style.display = "none";
+      }
+
+      document.getElementById("vac-modal-bd").classList.add("open");
+    };
+
+    window.cerrarModal = function(e) {
+      if (!e || e.target === document.getElementById("vac-modal-bd")) {
+        document.getElementById("vac-modal-bd").classList.remove("open");
+      }
+    };
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") document.getElementById("vac-modal-bd").classList.remove("open");
+    });
+
+    // ── UTILS ────────────────────────────────────────────────────────────────
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function mostrarError(msg) {
+      document.getElementById("vac-count").textContent = "";
+      document.getElementById("vac-grid").innerHTML = `
+        <div class="vac-empty">
+          <div class="vac-empty__icon">⚠</div>
+          <div class="vac-empty__title">No se pudieron cargar las vacantes</div>
+          <div style="font-size:.82rem;margin-top:.35rem">${esc(msg)}</div>
+        </div>`;
+    }
+
+    // ── INIT ─────────────────────────────────────────────────────────────────
+    await cargarVacantes();
+  </script>
+</body>
+</html>
